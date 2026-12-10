@@ -1,0 +1,557 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group 44 Flood Monitoring Dashboard</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172033;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+header {
+  background: #12345a;
+  color: white;
+  padding: 22px;
+  border-radius: 12px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+header h1 {
+  margin: 0 0 8px;
+  font-size: 25px;
+}
+
+header p {
+  margin: 0;
+  color: #dbeafe;
+}
+
+.card {
+  background: white;
+  padding: 18px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.card h2, .card h3 {
+  margin-top: 0;
+}
+
+.input-area {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+input, button {
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 200px;
+  border: 1px solid #cbd5e1;
+}
+
+button {
+  background: #1769aa;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0f4f85;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.metric {
+  text-align: center;
+  padding: 20px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.metric h3 {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 12px;
+}
+
+.metric .value {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.status {
+  text-align: center;
+  padding: 20px;
+  border-radius: 10px;
+  color: white;
+  font-size: 25px;
+  font-weight: bold;
+  background: #64748b;
+}
+
+.safe {
+  background: #15803d;
+}
+
+.caution {
+  background: #d97706;
+}
+
+.danger {
+  background: #dc2626;
+}
+
+.unknown {
+  background: #64748b;
+}
+
+.small {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.message {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 500px;
+}
+
+th, td {
+  padding: 11px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: center;
+  font-size: 14px;
+}
+
+th {
+  background: #eaf0f6;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+  padding: 15px;
+}
+
+@media (max-width: 650px) {
+  body {
+    padding: 9px;
+  }
+
+  header h1 {
+    font-size: 20px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric .value {
+    font-size: 26px;
+  }
+
+  .status {
+    font-size: 21px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>GROUP 44</h1>
+  <p>IoT-Based Flood Detection and Traffic Alert System</p>
+  <p>Live Flood Monitoring Dashboard</p>
+</header>
+
+<div class="card">
+  <h2>Connect to ThingSpeak</h2>
+  <p class="small">
+    Enter your private ThingSpeak Read API Key.
+    Do not share this key with other people.
+  </p>
+
+  <div class="input-area">
+    <input
+      type="password"
+      id="readKey"
+      placeholder="Enter ThingSpeak Read API Key"
+    >
+
+    <button onclick="loadData()">Retrieve Readings</button>
+  </div>
+
+  <div class="message" id="message">
+    Waiting for connection...
+  </div>
+</div>
+
+<div class="card">
+  <h2>Current Road Condition</h2>
+  <div id="roadStatus" class="status unknown">
+    WAITING FOR DATA
+  </div>
+  <p class="small" style="text-align:center">
+    This is a prototype status, not a certified road-safety decision.
+  </p>
+</div>
+
+<div class="grid">
+
+  <div class="metric">
+    <h3>Water Depth</h3>
+    <div class="value" id="waterDepth">-- cm</div>
+  </div>
+
+  <div class="metric">
+    <h3>Sensor Distance</h3>
+    <div class="value" id="sensorDistance">-- cm</div>
+  </div>
+
+  <div class="metric">
+    <h3>ThingSpeak Entry</h3>
+    <div class="value" id="entryId">--</div>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h3>Water-Level History Graph</h3>
+
+  <canvas
+    id="waterChart"
+    width="800"
+    height="280"
+    style="width:100%;height:auto">
+  </canvas>
+
+  <p class="small">
+    Recent water-depth readings in centimetres.
+  </p>
+</div>
+
+<div class="card">
+  <h3>Recent Monitoring Readings</h3>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date and Time</th>
+          <th>Water Depth (cm)</th>
+          <th>Sensor Distance (cm)</th>
+          <th>Road Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="history">
+        <tr>
+          <td colspan="4">No readings retrieved yet.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>System Information</h3>
+  <p>Cloud Platform: ThingSpeak</p>
+  <p>Device: ESP32</p>
+  <p>Sensor: HC-SR04 Ultrasonic Sensor</p>
+  <p>Channel ID: 3616324</p>
+  <p>Last Updated: <strong id="lastUpdated">--</strong></p>
+  <p>Automatic Refresh: Every 20 seconds</p>
+</div>
+
+<footer>
+  Group 44 | Electrical and Electronics Engineering Project
+</footer>
+
+</div>
+
+<script>
+const CHANNEL_ID = "3616324";
+
+function getStatus(code) {
+  const status = Number(code);
+
+  if (status === 0) {
+    return {
+      name: "SAFE",
+      className: "safe"
+    };
+  }
+
+  if (status === 1) {
+    return {
+      name: "CAUTION",
+      className: "caution"
+    };
+  }
+
+  if (status === 2) {
+    return {
+      name: "DANGER",
+      className: "danger"
+    };
+  }
+
+  return {
+    name: "UNKNOWN",
+    className: "unknown"
+  };
+}
+
+function drawWaterGraph(feeds) {
+  const canvas = document.getElementById("waterChart");
+  const ctx = canvas.getContext("2d");
+
+  const values = feeds
+    .map(item => Number(item.field1))
+    .filter(value => Number.isFinite(value));
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (values.length === 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "16px Arial";
+    ctx.fillText("No water-level data available", 50, 100);
+    return;
+  }
+
+  const maxValue = Math.max(10, ...values) * 1.2;
+  const left = 55;
+  const right = 770;
+  const top = 25;
+  const bottom = 225;
+
+  ctx.font = "13px Arial";
+  ctx.fillStyle = "#64748b";
+  ctx.strokeStyle = "#dce3eb";
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = bottom - (i / 4) * (bottom - top);
+
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+
+    ctx.fillText(
+      (maxValue * i / 4).toFixed(0),
+      8,
+      y + 4
+    );
+  }
+
+  ctx.beginPath();
+
+  values.forEach((value, index) => {
+    const x = values.length === 1
+      ? (left + right) / 2
+      : left + index * (right - left) / (values.length - 1);
+
+    const y = bottom - (value / maxValue) * (bottom - top);
+
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+
+  ctx.strokeStyle = "#1769aa";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  values.forEach((value, index) => {
+    const x = values.length === 1
+      ? (left + right) / 2
+      : left + index * (right - left) / (values.length - 1);
+
+    const y = bottom - (value / maxValue) * (bottom - top);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#1769aa";
+    ctx.fill();
+  });
+
+  ctx.fillStyle = "#172033";
+  ctx.fillText("Water depth (cm)", left, 15);
+}
+
+async function loadData() {
+  const key = document.getElementById("readKey").value.trim();
+  const message = document.getElementById("message");
+
+  if (key === "") {
+    message.textContent = "Please enter your Read API Key.";
+    return;
+  }
+
+  message.textContent = "Retrieving readings...";
+
+  try {
+    const url =
+      `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?api_key=${encodeURIComponent(key)}&results=10`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error("Unable to contact ThingSpeak.");
+    }
+
+    const data = await response.json();
+
+    if (!data.feeds || data.feeds.length === 0) {
+      throw new Error("No readings found in this channel.");
+    }
+
+    const feeds = data.feeds;
+    const latest = feeds[feeds.length - 1];
+
+    const water = Number(latest.field1);
+    const road = getStatus(latest.field2);
+    const distance = Number(latest.field3);
+
+    if (
+      !Number.isFinite(water) ||
+      !Number.isFinite(distance) ||
+      ![0, 1, 2].includes(Number(latest.field2))
+    ) {
+      throw new Error("Latest reading contains invalid or incomplete data.");
+    }
+
+    document.getElementById("waterDepth").textContent =
+      water.toFixed(1) + " cm";
+
+    document.getElementById("sensorDistance").textContent =
+      distance.toFixed(1) + " cm";
+
+    document.getElementById("entryId").textContent =
+      latest.entry_id;
+
+    const statusBox = document.getElementById("roadStatus");
+
+    statusBox.textContent = road.name;
+    statusBox.className = "status " + road.className;
+
+    const history = document.getElementById("history");
+    history.innerHTML = "";
+
+    feeds.slice().reverse().forEach(item => {
+      const row = document.createElement("tr");
+
+      const itemStatus = getStatus(item.field2);
+      const date = new Date(item.created_at);
+
+      const values = [
+        date.toLocaleString(),
+        item.field1 ?? "--",
+        item.field3 ?? "--",
+        itemStatus.name
+      ];
+
+      values.forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      history.appendChild(row);
+    });
+
+    drawWaterGraph(feeds);
+
+    const latestTime = new Date(latest.created_at);
+    const ageSeconds = (Date.now() - latestTime.getTime()) / 1000;
+
+    document.getElementById("lastUpdated").textContent =
+      latestTime.toLocaleString();
+
+    if (!Number.isFinite(ageSeconds) || ageSeconds > 120) {
+      statusBox.textContent = "STALE DATA - " + road.name;
+      statusBox.className = "status unknown";
+      message.textContent =
+        "Warning: The latest cloud reading is over 2 minutes old. Check the ESP32 connection.";
+    } else {
+      message.textContent =
+        "Data retrieved successfully! Dashboard is up to date.";
+    }
+
+  } catch (error) {
+    document.getElementById("roadStatus").textContent =
+      "DATA UNAVAILABLE";
+
+    document.getElementById("roadStatus").className =
+      "status unknown";
+
+    message.textContent = "Error: " + error.message;
+  }
+}
+
+// Automatically refresh every 20 seconds.
+setInterval(() => {
+  const key = document.getElementById("readKey").value.trim();
+
+  if (key !== "") {
+    loadData();
+  }
+}, 20000);
+</script>
+
+</body>
+</html>
