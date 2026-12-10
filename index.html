@@ -2,6 +2,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "f6ded7e5-fe29-4e83-9534-d578f019e240",
+
+      safari_web_id: "web.onesignal.auto.26339961-08fd-44e5-8197-7ce61bb1927b",
+
+      serviceWorkerPath: "/group44-flood-dashboard/service-worker.js",
+
+      serviceWorkerParam: {
+        scope: "/group44-flood-dashboard/"
+      },
+
+      notifyButton: {
+        enable: true
+      }
+    });
+  });
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#12345a">
