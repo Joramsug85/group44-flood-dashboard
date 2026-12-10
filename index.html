@@ -441,6 +441,32 @@ function drawWaterGraph(feeds) {
   ctx.fillText("Water depth (cm)", left, 15);
 }
 
+async function testNotification() {
+  const message = document.getElementById("notificationMessage");
+
+  if (!("Notification" in window)) {
+    message.textContent = "Notifications are not supported.";
+    return;
+  }
+
+  let permission = Notification.permission;
+
+  if (permission === "default") {
+    permission = await Notification.requestPermission();
+  }
+
+  if (permission === "granted") {
+    new Notification("GROUP 44 FLOOD MONITORING", {
+      body: "Notification test successful! Your monitoring app is ready.",
+      icon: "./icons/icon-192.png"
+    });
+
+    message.textContent = "Test notification sent successfully.";
+  } else {
+    message.textContent = "Notification permission was not granted.";
+  }
+}
+
 async function loadData() {
   const key = document.getElementById("readKey").value.trim();
   const message = document.getElementById("message");
