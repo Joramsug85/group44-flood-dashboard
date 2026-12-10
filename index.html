@@ -508,6 +508,7 @@ async function loadData() {
     const water = Number(latest.field1);
     const road = getStatus(latest.field2);
     const distance = Number(latest.field3);
+    const currentRoadStatus = Number(latest.field2);
 
     if (
       !Number.isFinite(water) ||
