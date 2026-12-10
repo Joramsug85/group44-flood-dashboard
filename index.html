@@ -509,7 +509,27 @@ async function loadData() {
     const road = getStatus(latest.field2);
     const distance = Number(latest.field3);
     const currentRoadStatus = Number(latest.field2);
+if (
+  previousRoadStatus !== null &&
+  currentRoadStatus !== previousRoadStatus &&
+  currentRoadStatus !== 0
+) {
+  const registration = await navigator.serviceWorker.ready;
 
+  await registration.showNotification(
+    currentRoadStatus === 1
+      ? "GROUP 44 - CAUTION ALERT"
+      : "GROUP 44 - DANGER ALERT",
+    {
+      body: currentRoadStatus === 1
+        ? `Road caution! Water depth: ${water} cm.`
+        : `DANGER! Flooded road detected. Water depth: ${water} cm.`,
+      icon: "./icons/icon-192.png"
+    }
+  );
+}
+
+previousRoadStatus = currentRoadStatus;
     if (
       !Number.isFinite(water) ||
       !Number.isFinite(distance) ||
