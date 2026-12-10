@@ -441,6 +441,7 @@ function drawWaterGraph(feeds) {
   ctx.fillText("Water depth (cm)", left, 15);
 }
 
+
 async function testNotification() {
   const message = document.getElementById("notificationMessage");
 
@@ -455,15 +456,22 @@ async function testNotification() {
     permission = await Notification.requestPermission();
   }
 
-  if (permission === "granted") {
-    new Notification("GROUP 44 FLOOD MONITORING", {
+  if (permission !== "granted") {
+    message.textContent = "Notification permission was not granted.";
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+
+    await registration.showNotification("GROUP 44 FLOOD MONITORING", {
       body: "Notification test successful! Your monitoring app is ready.",
       icon: "./icons/icon-192.png"
     });
 
     message.textContent = "Test notification sent successfully.";
-  } else {
-    message.textContent = "Notification permission was not granted.";
+  } catch (error) {
+    message.textContent = "Notification error: " + error.message;
   }
 }
 
