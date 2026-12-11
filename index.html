@@ -27,12 +27,10 @@ OneSignalDeferred.push(async function(OneSignal) {
 <meta name="theme-color" content="#12345a">
 <link rel="manifest" href="manifest.json">
 
-<title>Group 44 Flood Monitoring Dashboard</title>
+<title>Flood Monitoring Dashboard</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -74,9 +72,7 @@ header p {
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 
-.card h2, .card h3 {
-  margin-top: 0;
-}
+.card h2, .card h3 { margin-top: 0; }
 
 .input-area {
   display: flex;
@@ -103,9 +99,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
-  background: #0f4f85;
-}
+button:hover { background: #0f4f85; }
 
 .grid {
   display: grid;
@@ -142,21 +136,10 @@ button:hover {
   background: #64748b;
 }
 
-.safe {
-  background: #15803d;
-}
-
-.caution {
-  background: #d97706;
-}
-
-.danger {
-  background: #dc2626;
-}
-
-.unknown {
-  background: #64748b;
-}
+.safe { background: #15803d; }
+.caution { background: #d97706; }
+.danger { background: #dc2626; }
+.unknown { background: #64748b; }
 
 .small {
   font-size: 13px;
@@ -168,9 +151,7 @@ button:hover {
   font-size: 14px;
 }
 
-.table-wrap {
-  overflow-x: auto;
-}
+.table-wrap { overflow-x: auto; }
 
 table {
   width: 100%;
@@ -185,9 +166,7 @@ th, td {
   font-size: 14px;
 }
 
-th {
-  background: #eaf0f6;
-}
+th { background: #eaf0f6; }
 
 canvas {
   display: block;
@@ -202,29 +181,12 @@ footer {
 }
 
 @media (max-width: 650px) {
-  body {
-    padding: 9px;
-  }
-
-  header h1 {
-    font-size: 20px;
-  }
-
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .metric .value {
-    font-size: 26px;
-  }
-
-  .status {
-    font-size: 21px;
-  }
-
-  .card {
-    padding: 14px;
-  }
+  body { padding: 9px; }
+  header h1 { font-size: 20px; }
+  .grid { grid-template-columns: 1fr; }
+  .metric .value { font-size: 26px; }
+  .status { font-size: 21px; }
+  .card { padding: 14px; }
 }
 </style>
 </head>
@@ -233,7 +195,7 @@ footer {
 <div class="container">
 
 <header>
-  <h1>GROUP 44</h1>
+  <h1>FLOOD MONITORING</h1>
   <p>IoT-Based Flood Detection and Traffic Alert System</p>
   <p>Live Flood Monitoring Dashboard</p>
 </header>
@@ -253,12 +215,6 @@ footer {
     >
     <button onclick="loadData()">Retrieve Readings</button>
   </div>
-
-  <button onclick="testNotification()">
-    Test Group 44 Notification
-  </button>
-
-  <p id="notificationMessage" class="small"></p>
 
   <div class="message" id="message">
     Waiting for connection...
@@ -335,7 +291,7 @@ footer {
 </div>
 
 <footer>
-  Group 44 | Electrical and Electronics Engineering Project
+  Flood Monitoring | Developed by Group 44 UICT
 </footer>
 
 </div>
@@ -350,24 +306,20 @@ let loading = false;
 function getStatus(code) {
   const status = Number(code);
 
-  if (status === 0) {
+  if (status === 0)
     return { name: "GREEN - ROAD SAFE", className: "safe" };
-  }
 
-  if (status === 1) {
+  if (status === 1)
     return { name: "YELLOW - CAUTION", className: "caution" };
-  }
 
-  if (status === 2) {
+  if (status === 2)
     return { name: "RED - DO NOT ENTER", className: "danger" };
-  }
 
-  if (status === 3) {
+  if (status === 3)
     return {
       name: "ROAD UNCONFIRMED - SENSOR DISAGREEMENT",
       className: "unknown"
     };
-  }
 
   return { name: "UNKNOWN", className: "unknown" };
 }
@@ -450,7 +402,6 @@ async function showRoadNotification(status, water) {
 
   const now = Date.now();
 
-  // Prevent repeated notifications during rapid refreshes.
   if (now - lastNotificationTime < 15000) return;
 
   const registration = await navigator.serviceWorker.ready;
@@ -459,13 +410,13 @@ async function showRoadNotification(status, water) {
   let body;
 
   if (status === 1) {
-    title = "GROUP 44 - CAUTION ALERT";
+    title = "FLOOD MONITORING - CAUTION ALERT";
     body = `Road caution. Water depth: ${water} cm.`;
   } else if (status === 2) {
-    title = "GROUP 44 - DANGER ALERT";
+    title = "FLOOD MONITORING - DANGER ALERT";
     body = `DANGER! Flooded road detected. Water depth: ${water} cm. DO NOT ENTER.`;
   } else if (status === 3) {
-    title = "GROUP 44 - SENSOR DISAGREEMENT";
+    title = "FLOOD MONITORING - SENSOR DISAGREEMENT";
     body = `ROAD STATUS UNCONFIRMED. Water depth: ${water} cm. Investigation required.`;
   } else {
     return;
@@ -474,43 +425,10 @@ async function showRoadNotification(status, water) {
   await registration.showNotification(title, {
     body: body,
     icon: "./icons/icon-192.png",
-    tag: "group44-road-status"
+    tag: "flood-monitoring-road-status"
   });
 
   lastNotificationTime = now;
-}
-
-async function testNotification() {
-  const message = document.getElementById("notificationMessage");
-
-  if (!("Notification" in window)) {
-    message.textContent = "Notifications are not supported.";
-    return;
-  }
-
-  let permission = Notification.permission;
-
-  if (permission === "default") {
-    permission = await Notification.requestPermission();
-  }
-
-  if (permission !== "granted") {
-    message.textContent = "Notification permission was not granted.";
-    return;
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.ready;
-
-    await registration.showNotification("GROUP 44 FLOOD MONITORING", {
-      body: "Notification test successful! Your monitoring app is ready.",
-      icon: "./icons/icon-192.png"
-    });
-
-    message.textContent = "Test notification sent successfully.";
-  } catch (error) {
-    message.textContent = "Notification error: " + error.message;
-  }
 }
 
 async function loadData() {
@@ -533,15 +451,13 @@ async function loadData() {
 
     const response = await fetch(url);
 
-    if (!response.ok) {
+    if (!response.ok)
       throw new Error("Unable to contact ThingSpeak.");
-    }
 
     const data = await response.json();
 
-    if (!data.feeds || data.feeds.length === 0) {
+    if (!data.feeds || data.feeds.length === 0)
       throw new Error("No readings found in this channel.");
-    }
 
     const feeds = data.feeds;
     const latest = feeds[feeds.length - 1];
@@ -652,7 +568,6 @@ async function loadData() {
   }
 }
 
-// Automatically refresh every 20 seconds.
 setInterval(() => {
   const key = document.getElementById("readKey").value.trim();
 
@@ -666,7 +581,7 @@ setInterval(() => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
-      .then(() => console.log("Group 44 service worker registered"))
+      .then(() => console.log("Flood Monitoring service worker registered"))
       .catch(error => console.error("Service worker error:", error));
   });
 }
