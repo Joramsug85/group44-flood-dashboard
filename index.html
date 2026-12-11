@@ -59,6 +59,65 @@ header {
   border: 1px solid rgba(255,255,255,0.12);
 }
 
+.main-header {
+  background: linear-gradient(135deg, #102d50, #174b78, #087eaa);
+  color: white;
+  padding: 24px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0 8px 22px rgba(16, 45, 80, 0.20);
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.header-logo {
+  width: 95px;
+  height: 95px;
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+.header-text {
+  text-align: left;
+}
+
+.header-text h1 {
+  margin: 0 0 8px;
+  font-size: 27px;
+  letter-spacing: 1px;
+}
+
+.header-text p {
+  margin: 6px 0 0;
+  color: #d5eaff;
+}
+
+@media (max-width: 600px) {
+  .header-brand {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .header-text {
+    text-align: center;
+  }
+
+  .header-logo {
+    width: 78px;
+    height: 78px;
+  }
+
+  .header-text h1 {
+    font-size: 21px;
+  }
+}
+
 header h1 {
   margin: 0 0 8px;
   font-size: 27px;
@@ -347,10 +406,21 @@ footer {
 
 <div class="container">
 
-<header>
-  <h1>FLOOD MONITORING</h1>
-  <p>IoT-Based Flood Detection and Traffic Alert System</p>
-  <p>Multi-Location Flood Monitoring Dashboard</p>
+
+<header class="main-header">
+  <div class="header-brand">
+    <img
+      src="./icons/icon-512.png"
+      alt="Flood Monitoring Logo"
+      class="header-logo"
+    >
+
+    <div class="header-text">
+      <h1>FLOOD MONITORING</h1>
+      <p>IoT-Based Flood Detection and Traffic Alert System</p>
+      <p>Multi-Location Flood Monitoring Dashboard</p>
+    </div>
+  </div>
 </header>
 
 <!-- NODE OVERVIEW -->
