@@ -29,6 +29,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 
 <title>Flood Monitoring</title>
 
+
 <style>
 * {
   box-sizing: border-box;
@@ -38,8 +39,8 @@ body {
   margin: 0;
   padding: 15px;
   font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  color: #172033;
+  background: #dce6f0;
+  color: #172d46;
 }
 
 .container {
@@ -48,52 +49,60 @@ body {
 }
 
 header {
-  background: #12345a;
+  background: linear-gradient(135deg, #102d50, #174b78, #087eaa);
   color: white;
-  padding: 22px;
-  border-radius: 12px;
+  padding: 26px 22px;
+  border-radius: 15px;
   text-align: center;
   margin-bottom: 20px;
+  box-shadow: 0 8px 22px rgba(16, 45, 80, 0.20);
+  border: 1px solid rgba(255,255,255,0.12);
 }
 
 header h1 {
   margin: 0 0 8px;
-  font-size: 25px;
+  font-size: 27px;
+  letter-spacing: 1px;
 }
 
 header p {
   margin: 6px 0 0;
-  color: #dbeafe;
+  color: #d5eaff;
 }
 
 .card {
-  background: white;
-  padding: 18px;
-  border-radius: 12px;
+  background: #edf3f9;
+  padding: 19px;
+  border-radius: 13px;
   margin-bottom: 18px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  border: 1px solid #c9d8e8;
+  box-shadow: 0 4px 12px rgba(29, 55, 82, 0.08);
 }
 
-.card h2, .card h3 {
+.card h2,
+.card h3 {
   margin-top: 0;
+  color: #173b60;
 }
 
 .small {
   font-size: 13px;
-  color: #64748b;
+  color: #61758c;
 }
 
 .message {
   margin-top: 12px;
   font-size: 14px;
+  color: #315675;
 }
 
 .node-selector {
   width: 100%;
   padding: 13px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: white;
+  border: 1px solid #b7cadd;
+  border-radius: 8px;
+  background: #f7faff;
+  color: #173b60;
   font-size: 15px;
 }
 
@@ -105,61 +114,65 @@ header p {
 }
 
 .node-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 16px;
+  background: #e3edf7;
+  border: 1px solid #c1d3e5;
+  border-radius: 11px;
+  padding: 17px;
   cursor: pointer;
   text-align: left;
-  color: #172033;
+  color: #173b60;
   width: 100%;
+  transition: 0.2s ease;
 }
 
 .node-card:hover {
-  border-color: #1769aa;
-  background: #eff6ff;
+  border-color: #159ac4;
+  background: #d5eafa;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(23, 105, 170, 0.12);
 }
 
 .node-card h3 {
   margin: 0 0 8px;
   font-size: 16px;
+  color: #173b60;
 }
 
 .node-card p {
   margin: 6px 0;
   font-size: 13px;
-  color: #64748b;
+  color: #627b94;
 }
 
 .node-state {
   display: inline-block;
   margin-top: 8px;
-  padding: 6px 9px;
-  border-radius: 5px;
+  padding: 6px 10px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: bold;
-  background: #e2e8f0;
-  color: #475569;
+  background: #d6e1ec;
+  color: #40566d;
 }
 
 .node-state.connected {
-  background: #dcfce7;
-  color: #166534;
+  background: #c8efdc;
+  color: #12623c;
 }
 
 .node-state.stale {
-  background: #fef3c7;
-  color: #92400e;
+  background: #ffedbd;
+  color: #875500;
 }
 
 .node-state.disconnected {
-  background: #fee2e2;
-  color: #991b1b;
+  background: #f8d9d9;
+  color: #982d2d;
 }
 
 .node-state.error {
-  background: #e2e8f0;
-  color: #475569;
+  background: #dce4ed;
+  color: #475d73;
 }
 
 .selection-area {
@@ -175,17 +188,18 @@ header p {
 }
 
 button {
-  padding: 12px;
-  border-radius: 7px;
+  padding: 12px 17px;
+  border-radius: 8px;
   font-size: 14px;
-  background: #1769aa;
+  background: linear-gradient(135deg, #1769aa, #078bb5);
   color: white;
   border: none;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
 button:hover {
-  background: #0f4f85;
+  background: linear-gradient(135deg, #10558e, #08749a);
 }
 
 .grid {
@@ -196,21 +210,22 @@ button:hover {
 
 .metric {
   text-align: center;
-  padding: 20px 10px;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  padding: 21px 10px;
+  border-radius: 11px;
+  background: #e5eef7;
+  border: 1px solid #c8d8e8;
 }
 
 .metric h3 {
   font-size: 14px;
-  color: #64748b;
+  color: #58718a;
   margin: 0 0 12px;
 }
 
 .metric .value {
   font-size: 30px;
   font-weight: bold;
+  color: #1769aa;
 }
 
 .status {
@@ -218,25 +233,26 @@ button:hover {
   padding: 20px;
   border-radius: 10px;
   color: white;
-  font-size: 23px;
+  font-size: 22px;
   font-weight: bold;
-  background: #64748b;
+  background: #647b91;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.10);
 }
 
 .safe {
-  background: #15803d;
+  background: linear-gradient(135deg, #16834b, #21a66b);
 }
 
 .caution {
-  background: #d97706;
+  background: linear-gradient(135deg, #c77b0a, #e5a323);
 }
 
 .danger {
-  background: #dc2626;
+  background: linear-gradient(135deg, #c52c36, #e34a50);
 }
 
 .unknown {
-  background: #64748b;
+  background: linear-gradient(135deg, #536b83, #71869c);
 }
 
 .table-wrap {
@@ -247,17 +263,30 @@ table {
   width: 100%;
   border-collapse: collapse;
   min-width: 500px;
+  background: #f5f8fc;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
-th, td {
-  padding: 11px;
-  border-bottom: 1px solid #e2e8f0;
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #d6e1ec;
   text-align: center;
   font-size: 14px;
 }
 
 th {
-  background: #eaf0f6;
+  background: #d4e3f1;
+  color: #173b60;
+}
+
+td {
+  color: #354f69;
+}
+
+tr:hover td {
+  background: #e8f2fb;
 }
 
 canvas {
@@ -267,9 +296,9 @@ canvas {
 
 footer {
   text-align: center;
-  color: #64748b;
+  color: #536b83;
   font-size: 13px;
-  padding: 15px;
+  padding: 18px;
 }
 
 .hidden {
@@ -287,8 +316,12 @@ footer {
     padding: 9px;
   }
 
+  header {
+    padding: 21px 13px;
+  }
+
   header h1 {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .grid {
@@ -300,7 +333,7 @@ footer {
   }
 
   .status {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .card {
