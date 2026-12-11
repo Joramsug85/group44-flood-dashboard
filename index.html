@@ -27,7 +27,7 @@ OneSignalDeferred.push(async function(OneSignal) {
 <meta name="theme-color" content="#12345a">
 <link rel="manifest" href="manifest.json">
 
-<title>Flood Monitoring Dashboard</title>
+<title>Flood Monitoring</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -60,7 +60,7 @@ header h1 {
 }
 
 header p {
-  margin: 0;
+  margin: 5px 0;
   color: #dbeafe;
 }
 
@@ -74,25 +74,31 @@ header p {
 
 .card h2, .card h3 { margin-top: 0; }
 
-.input-area {
+.node-controls {
   display: flex;
-  gap: 10px;
+  gap: 12px;
+  align-items: center;
   flex-wrap: wrap;
 }
 
-input, button {
-  padding: 12px;
-  border-radius: 7px;
-  font-size: 15px;
+.node-controls label {
+  font-weight: bold;
 }
 
-input {
+select {
   flex: 1;
-  min-width: 200px;
+  min-width: 220px;
+  padding: 12px;
   border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 15px;
+  background: white;
 }
 
 button {
+  padding: 12px 18px;
+  border-radius: 7px;
+  font-size: 15px;
   background: #1769aa;
   color: white;
   border: none;
@@ -131,9 +137,10 @@ button:hover { background: #0f4f85; }
   padding: 20px;
   border-radius: 10px;
   color: white;
-  font-size: 25px;
+  font-size: 23px;
   font-weight: bold;
   background: #64748b;
+  overflow-wrap: anywhere;
 }
 
 .safe { background: #15803d; }
@@ -149,6 +156,61 @@ button:hover { background: #0f4f85; }
 .message {
   margin-top: 12px;
   font-size: 14px;
+}
+
+.node-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.node-card {
+  border: 1px solid #dbe3ec;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.node-card h3 {
+  margin: 0 0 7px;
+  color: #12345a;
+  font-size: 17px;
+}
+
+.node-location {
+  color: #64748b;
+  font-size: 13px;
+  min-height: 32px;
+}
+
+.node-state {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 5px;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 8px;
+  background: #64748b;
+}
+
+.node-state.connected { background: #15803d; }
+.node-state.disconnected { background: #64748b; }
+.node-state.warning { background: #d97706; }
+.node-state.danger { background: #dc2626; }
+
+.node-reading {
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.7;
+}
+
+.node-card button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px;
+  font-size: 13px;
 }
 
 .table-wrap { overflow-x: auto; }
@@ -180,13 +242,21 @@ footer {
   padding: 15px;
 }
 
+[hidden] { display: none !important; }
+
+@media (max-width: 750px) {
+  .node-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 650px) {
   body { padding: 9px; }
   header h1 { font-size: 20px; }
   .grid { grid-template-columns: 1fr; }
   .metric .value { font-size: 26px; }
-  .status { font-size: 21px; }
+  .status { font-size: 19px; }
   .card { padding: 14px; }
+  .node-controls { align-items: stretch; }
+  select { width: 100%; }
 }
 </style>
 </head>
@@ -200,92 +270,126 @@ footer {
   <p>Live Flood Monitoring Dashboard</p>
 </header>
 
+<!-- NODE SELECTION -->
 <div class="card">
-  <h2>Connect to ThingSpeak</h2>
+  <h2>Monitoring Locations</h2>
   <p class="small">
-    Enter your private ThingSpeak Read API Key.
-    Do not share this key with other people.
+    View all registered monitoring locations or select an individual node.
   </p>
 
-  <div class="input-area">
-    <input
-      type="password"
-      id="readKey"
-      placeholder="Enter ThingSpeak Read API Key"
-    >
-    <button onclick="loadData()">Retrieve Readings</button>
+  <div class="node-controls">
+    <label for="nodeSelector">Select Monitoring Node:</label>
+
+    <select id="nodeSelector">
+      <option value="all">All Roads - Overview</option>
+    </select>
+
+    <button onclick="loadData()">Refresh</button>
   </div>
 
   <div class="message" id="message">
-    Waiting for connection...
+    Connecting to Flood Monitoring cloud service...
   </div>
 </div>
 
-<div class="card">
-  <h2>Current Road Condition</h2>
-  <div id="roadStatus" class="status unknown">
-    WAITING FOR DATA
-  </div>
-  <p class="small" style="text-align:center">
-    This is a prototype status, not a certified road-safety decision.
+<!-- ALL ROADS OVERVIEW -->
+<div class="card" id="overviewSection">
+  <h2>All Roads Overview</h2>
+  <p class="small">
+    Current status of all registered monitoring locations.
+    Locations without configured sensors are shown as Not Connected.
   </p>
-</div>
 
-<div class="grid">
-  <div class="metric">
-    <h3>Water Depth</h3>
-    <div class="value" id="waterDepth">-- cm</div>
-  </div>
-
-  <div class="metric">
-    <h3>Sensor Distance</h3>
-    <div class="value" id="sensorDistance">-- cm</div>
-  </div>
-
-  <div class="metric">
-    <h3>ThingSpeak Entry</h3>
-    <div class="value" id="entryId">--</div>
+  <div class="node-grid" id="nodeGrid">
+    <div class="node-card">Loading monitoring nodes...</div>
   </div>
 </div>
 
-<div class="card" style="margin-top:18px">
-  <h3>Water-Level History Graph</h3>
-  <canvas
-    id="waterChart"
-    width="800"
-    height="280"
-    style="width:100%;height:auto">
-  </canvas>
-  <p class="small">Recent water-depth readings in centimetres.</p>
-</div>
+<!-- INDIVIDUAL NODE DASHBOARD -->
+<div id="individualDashboard" hidden>
 
-<div class="card">
-  <h3>Recent Monitoring Readings</h3>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Date and Time</th>
-          <th>Water Depth (cm)</th>
-          <th>Sensor Distance (cm)</th>
-          <th>Road Status</th>
-        </tr>
-      </thead>
-      <tbody id="history">
-        <tr>
-          <td colspan="4">No readings retrieved yet.</td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="card">
+    <h2 id="selectedNodeName">Monitoring Node</h2>
+    <p class="small" id="selectedNodeLocation"></p>
   </div>
+
+  <div class="card">
+    <h2>Current Road Condition</h2>
+
+    <div id="roadStatus" class="status unknown">
+      WAITING FOR DATA
+    </div>
+
+    <p class="small" style="text-align:center">
+      This is a prototype status, not a certified road-safety decision.
+    </p>
+  </div>
+
+  <div class="grid">
+    <div class="metric">
+      <h3>Water Depth</h3>
+      <div class="value" id="waterDepth">-- cm</div>
+    </div>
+
+    <div class="metric">
+      <h3>Sensor Distance</h3>
+      <div class="value" id="sensorDistance">-- cm</div>
+    </div>
+
+    <div class="metric">
+      <h3>ThingSpeak Entry</h3>
+      <div class="value" id="entryId">--</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3>Water-Level History Graph</h3>
+
+    <canvas
+      id="waterChart"
+      width="800"
+      height="280"
+      style="width:100%;height:auto">
+    </canvas>
+
+    <p class="small">
+      Recent water-depth readings in centimetres.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Recent Monitoring Readings</h3>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date and Time</th>
+            <th>Water Depth (cm)</th>
+            <th>Sensor Distance (cm)</th>
+            <th>Road Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="history">
+          <tr>
+            <td colspan="4">No readings retrieved yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
 </div>
 
+<!-- SYSTEM INFORMATION -->
 <div class="card">
   <h3>System Information</h3>
-  <p>Cloud Platform: ThingSpeak</p>
+  <p>System: Flood Monitoring</p>
+  <p>Cloud Platform: Cloudflare Worker and ThingSpeak</p>
   <p>Device: ESP32</p>
   <p>Sensors: HC-SR04 Ultrasonic Sensor and Two Float Switches</p>
-  <p>Channel ID: 3616324</p>
+  <p>Selected Node: <strong id="systemNode">All Roads</strong></p>
   <p>Last Updated: <strong id="lastUpdated">--</strong></p>
   <p>Automatic Refresh: Every 20 seconds</p>
 </div>
@@ -297,11 +401,20 @@ footer {
 </div>
 
 <script>
-const CHANNEL_ID = "3616324";
+const API_BASE =
+  "https://group44-admin.joramsug85.workers.dev";
 
-let previousRoadStatus = null;
-let lastNotificationTime = 0;
+const REFRESH_INTERVAL = 20000;
+
+let nodes = [];
+let latestReadings = {};
+let previousRoadStatuses = {};
+let lastNotificationTime = {};
 let loading = false;
+
+// ----------------------------------
+// GENERAL HELPERS
+// ----------------------------------
 
 function getStatus(code) {
   const status = Number(code);
@@ -324,12 +437,341 @@ function getStatus(code) {
   return { name: "UNKNOWN", className: "unknown" };
 }
 
-function drawWaterGraph(feeds) {
+function getNodeId(node) {
+  return node.id || node.nodeId;
+}
+
+function getNodeName(node) {
+  return node.name || node.location || getNodeId(node);
+}
+
+function getNodeLocation(node) {
+  return node.location || node.description || "";
+}
+
+function isNodeAvailable(node) {
+  return node.available === true;
+}
+
+function formatDate(value) {
+  if (!value) return "--";
+
+  const date = new Date(value);
+
+  if (!Number.isFinite(date.getTime())) return "--";
+
+  return date.toLocaleString();
+}
+
+async function apiRequest(path) {
+  const response = await fetch(API_BASE + path, {
+    method: "GET",
+    headers: {
+      "Accept": "application/json"
+    },
+    cache: "no-store"
+  });
+
+  let data = {};
+
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error("The cloud service returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Unable to retrieve monitoring information."
+    );
+  }
+
+  return data;
+}
+
+// ----------------------------------
+// LOAD NODE LIST
+// ----------------------------------
+
+async function loadNodes() {
+  const data = await apiRequest("/public-api/nodes");
+
+  if (!Array.isArray(data.nodes)) {
+    throw new Error("The cloud service returned an invalid node list.");
+  }
+
+  nodes = data.nodes;
+
+  const selector = document.getElementById("nodeSelector");
+  const previousSelection = selector.value || "all";
+
+  selector.innerHTML = "";
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "All Roads - Overview";
+  selector.appendChild(allOption);
+
+  nodes.forEach(node => {
+    const option = document.createElement("option");
+    option.value = getNodeId(node);
+    option.textContent =
+      getNodeId(node) + " - " + getNodeName(node);
+
+    selector.appendChild(option);
+  });
+
+  const selectionExists =
+    previousSelection === "all" ||
+    nodes.some(node => getNodeId(node) === previousSelection);
+
+  selector.value = selectionExists ? previousSelection : "all";
+}
+
+// ----------------------------------
+// LOAD INDIVIDUAL NODE DATA
+// ----------------------------------
+
+async function loadNodeLatest(nodeId) {
+  const data = await apiRequest(
+    "/public-api/nodes/" + encodeURIComponent(nodeId) + "/latest"
+  );
+
+  return data;
+}
+
+async function loadNodeHistory(nodeId) {
+  const data = await apiRequest(
+    "/public-api/nodes/" + encodeURIComponent(nodeId) + "/history"
+  );
+
+  return Array.isArray(data.readings) ? data.readings : [];
+}
+
+// ----------------------------------
+// NOTIFICATIONS
+// ----------------------------------
+
+async function showRoadNotification(nodeId, nodeName, status, water) {
+  if (status === 0) return;
+
+  if (!("Notification" in window)) return;
+
+  if (Notification.permission !== "granted") return;
+
+  const now = Date.now();
+
+  if (
+    lastNotificationTime[nodeId] &&
+    now - lastNotificationTime[nodeId] < 15000
+  ) {
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+
+    let title;
+    let body;
+
+    if (status === 1) {
+      title = "FLOOD MONITORING - CAUTION ALERT";
+      body = nodeName + ": Road caution. Water depth: " + water + " cm.";
+    } else if (status === 2) {
+      title = "FLOOD MONITORING - DANGER ALERT";
+      body = nodeName + ": DANGER! Flooded road detected. DO NOT ENTER.";
+    } else if (status === 3) {
+      title = "FLOOD MONITORING - SENSOR DISAGREEMENT";
+      body = nodeName + ": Road status unconfirmed. Investigation required.";
+    } else {
+      return;
+    }
+
+    await registration.showNotification(title, {
+      body: body,
+      icon: "./icons/icon-192.png",
+      tag: "flood-monitoring-" + nodeId
+    });
+
+    lastNotificationTime[nodeId] = now;
+
+  } catch (error) {
+    console.error("Notification error:", error);
+  }
+}
+
+// ----------------------------------
+// CHECK LATEST READING
+// ----------------------------------
+
+function validateLatest(latest) {
+  if (!latest) return false;
+
+  const water = Number(latest.waterDepth);
+  const distance = Number(latest.sensorDistance);
+  const status = Number(latest.roadStatus);
+
+  return (
+    latest.waterDepth !== null &&
+    latest.sensorDistance !== null &&
+    latest.roadStatus !== null &&
+    Number.isFinite(water) &&
+    Number.isFinite(distance) &&
+    [0, 1, 2, 3].includes(status)
+  );
+}
+
+function checkReadingAge(latest) {
+  const recorded = new Date(latest.recordedAt).getTime();
+
+  if (!Number.isFinite(recorded)) return false;
+
+  const ageSeconds = (Date.now() - recorded) / 1000;
+
+  return ageSeconds >= -30 && ageSeconds <= 120;
+}
+
+async function retrieveNodeData(node) {
+  const nodeId = getNodeId(node);
+
+  if (!isNodeAvailable(node)) {
+    return null;
+  }
+
+  try {
+    const latest = await loadNodeLatest(nodeId);
+
+    if (!validateLatest(latest)) {
+      throw new Error("Invalid or incomplete sensor readings.");
+    }
+
+    const currentStatus = Number(latest.roadStatus);
+    const previousStatus = previousRoadStatuses[nodeId];
+
+    if (
+      previousStatus !== undefined &&
+      currentStatus !== previousStatus &&
+      currentStatus !== 0
+    ) {
+      await showRoadNotification(
+        nodeId,
+        getNodeName(node),
+        currentStatus,
+        latest.waterDepth
+      );
+    }
+
+    previousRoadStatuses[nodeId] = currentStatus;
+
+    latestReadings[nodeId] = latest;
+
+    return latest;
+
+  } catch (error) {
+    console.error("Node " + nodeId + " error:", error);
+    latestReadings[nodeId] = null;
+    return null;
+  }
+}
+
+// ----------------------------------
+// ALL ROADS OVERVIEW
+// ----------------------------------
+
+function renderOverview() {
+  const grid = document.getElementById("nodeGrid");
+  grid.innerHTML = "";
+
+  if (nodes.length === 0) {
+    grid.textContent = "No monitoring nodes registered.";
+    return;
+  }
+
+  nodes.forEach(node => {
+    const nodeId = getNodeId(node);
+    const latest = latestReadings[nodeId];
+
+    const card = document.createElement("div");
+    card.className = "node-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = nodeId;
+
+    const location = document.createElement("div");
+    location.className = "node-location";
+    location.textContent = getNodeName(node);
+
+    const state = document.createElement("div");
+    state.className = "node-state";
+
+    const reading = document.createElement("div");
+    reading.className = "node-reading";
+
+    if (!isNodeAvailable(node)) {
+      state.classList.add("disconnected");
+      state.textContent = "NOT CONNECTED";
+
+      reading.textContent =
+        "Sensors have not yet been configured for this node.";
+
+    } else if (!latest) {
+      state.classList.add("warning");
+      state.textContent = "DATA UNAVAILABLE";
+
+      reading.textContent =
+        "Unable to retrieve the latest sensor reading.";
+
+    } else if (!checkReadingAge(latest)) {
+      state.classList.add("warning");
+      state.textContent = "STALE DATA";
+
+      reading.textContent =
+        "Last reading: " + formatDate(latest.recordedAt);
+
+    } else {
+      const road = getStatus(latest.roadStatus);
+
+      state.classList.add(
+        Number(latest.roadStatus) === 0 ? "connected" :
+        Number(latest.roadStatus) === 1 ? "warning" :
+        Number(latest.roadStatus) === 2 ? "danger" :
+        "warning"
+      );
+
+      state.textContent = road.name;
+
+      reading.textContent =
+        "Water depth: " + Number(latest.waterDepth).toFixed(1) +
+        " cm | Last reading: " + formatDate(latest.recordedAt);
+    }
+
+    const button = document.createElement("button");
+    button.textContent = "View Node";
+    button.addEventListener("click", () => {
+      document.getElementById("nodeSelector").value = nodeId;
+      loadData();
+    });
+
+    card.appendChild(heading);
+    card.appendChild(location);
+    card.appendChild(state);
+    card.appendChild(reading);
+    card.appendChild(button);
+
+    grid.appendChild(card);
+  });
+}
+
+// ----------------------------------
+// WATER GRAPH
+// ----------------------------------
+
+function drawWaterGraph(readings) {
   const canvas = document.getElementById("waterChart");
   const ctx = canvas.getContext("2d");
 
-  const values = feeds
-    .map(item => Number(item.field1))
+  const values = readings
+    .map(item => Number(item.waterDepth))
     .filter(value => Number.isFinite(value));
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -397,187 +839,233 @@ function drawWaterGraph(feeds) {
   ctx.fillText("Water depth (cm)", left, 15);
 }
 
-async function showRoadNotification(status, water) {
-  if (status === 0) return;
+// ----------------------------------
+// HISTORY TABLE
+// ----------------------------------
 
-  const now = Date.now();
+function renderHistory(readings) {
+  const history = document.getElementById("history");
+  history.innerHTML = "";
 
-  if (now - lastNotificationTime < 15000) return;
+  if (!readings || readings.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
 
-  const registration = await navigator.serviceWorker.ready;
+    cell.colSpan = 4;
+    cell.textContent = "No readings retrieved yet.";
 
-  let title;
-  let body;
-
-  if (status === 1) {
-    title = "FLOOD MONITORING - CAUTION ALERT";
-    body = `Road caution. Water depth: ${water} cm.`;
-  } else if (status === 2) {
-    title = "FLOOD MONITORING - DANGER ALERT";
-    body = `DANGER! Flooded road detected. Water depth: ${water} cm. DO NOT ENTER.`;
-  } else if (status === 3) {
-    title = "FLOOD MONITORING - SENSOR DISAGREEMENT";
-    body = `ROAD STATUS UNCONFIRMED. Water depth: ${water} cm. Investigation required.`;
-  } else {
+    row.appendChild(cell);
+    history.appendChild(row);
     return;
   }
 
-  await registration.showNotification(title, {
-    body: body,
-    icon: "./icons/icon-192.png",
-    tag: "flood-monitoring-road-status"
-  });
+  readings.slice().reverse().forEach(item => {
+    const row = document.createElement("tr");
+    const road = getStatus(item.roadStatus);
 
-  lastNotificationTime = now;
+    const values = [
+      formatDate(item.recordedAt),
+      item.waterDepth ?? "--",
+      item.sensorDistance ?? "--",
+      road.name
+    ];
+
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+
+    history.appendChild(row);
+  });
 }
+
+// ----------------------------------
+// DISPLAY SELECTED NODE
+// ----------------------------------
+
+function showNotConnected(node) {
+  document.getElementById("roadStatus").textContent =
+    "NODE NOT CONNECTED";
+
+  document.getElementById("roadStatus").className =
+    "status unknown";
+
+  document.getElementById("waterDepth").textContent = "-- cm";
+  document.getElementById("sensorDistance").textContent = "-- cm";
+  document.getElementById("entryId").textContent = "--";
+  document.getElementById("lastUpdated").textContent = "--";
+
+  drawWaterGraph([]);
+  renderHistory([]);
+
+  document.getElementById("message").textContent =
+    getNodeName(node) + " is registered but its sensors are not connected yet.";
+}
+
+function showUnavailable() {
+  document.getElementById("roadStatus").textContent =
+    "DATA UNAVAILABLE";
+
+  document.getElementById("roadStatus").className =
+    "status unknown";
+
+  document.getElementById("waterDepth").textContent = "-- cm";
+  document.getElementById("sensorDistance").textContent = "-- cm";
+  document.getElementById("entryId").textContent = "--";
+  document.getElementById("lastUpdated").textContent = "--";
+
+  drawWaterGraph([]);
+  renderHistory([]);
+
+  document.getElementById("message").textContent =
+    "Unable to retrieve readings. Please check the cloud connection.";
+}
+
+function displaySelectedNode(node, latest, readings) {
+  const road = getStatus(latest.roadStatus);
+  const statusBox = document.getElementById("roadStatus");
+
+  const fresh = checkReadingAge(latest);
+
+  statusBox.textContent = fresh
+    ? road.name
+    : "STALE DATA - " + road.name;
+
+  statusBox.className =
+    "status " + (fresh ? road.className : "unknown");
+
+  document.getElementById("waterDepth").textContent =
+    Number(latest.waterDepth).toFixed(1) + " cm";
+
+  document.getElementById("sensorDistance").textContent =
+    Number(latest.sensorDistance).toFixed(1) + " cm";
+
+  document.getElementById("entryId").textContent =
+    latest.entryId ?? "--";
+
+  document.getElementById("lastUpdated").textContent =
+    formatDate(latest.recordedAt);
+
+  drawWaterGraph(readings);
+  renderHistory(readings);
+
+  if (fresh) {
+    document.getElementById("message").textContent =
+      "Data retrieved successfully. Dashboard is up to date.";
+  } else {
+    document.getElementById("message").textContent =
+      "Warning: The latest cloud reading is not recent. Check the ESP32 connection.";
+  }
+}
+
+// ----------------------------------
+// MAIN DASHBOARD REFRESH
+// ----------------------------------
 
 async function loadData() {
   if (loading) return;
 
-  const key = document.getElementById("readKey").value.trim();
-  const message = document.getElementById("message");
-
-  if (key === "") {
-    message.textContent = "Please enter your Read API Key.";
-    return;
-  }
-
   loading = true;
-  message.textContent = "Retrieving readings...";
+
+  const message = document.getElementById("message");
+  message.textContent = "Retrieving monitoring information...";
 
   try {
-    const url =
-      `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?api_key=${encodeURIComponent(key)}&results=10`;
+    await loadNodes();
 
-    const response = await fetch(url);
+    // Retrieve the latest information for every connected node.
+    await Promise.all(
+      nodes
+        .filter(node => isNodeAvailable(node))
+        .map(node => retrieveNodeData(node))
+    );
 
-    if (!response.ok)
-      throw new Error("Unable to contact ThingSpeak.");
+    renderOverview();
 
-    const data = await response.json();
+    const selectedId =
+      document.getElementById("nodeSelector").value;
 
-    if (!data.feeds || data.feeds.length === 0)
-      throw new Error("No readings found in this channel.");
+    document.getElementById("systemNode").textContent =
+      selectedId === "all" ? "All Roads" : selectedId;
 
-    const feeds = data.feeds;
-    const latest = feeds[feeds.length - 1];
-
-    const water = Number(latest.field1);
-    const distance = Number(latest.field3);
-    const currentRoadStatus = Number(latest.field2);
-
-    if (
-      latest.field1 === null || latest.field1 === "" ||
-      latest.field2 === null || latest.field2 === "" ||
-      latest.field3 === null || latest.field3 === "" ||
-      !Number.isFinite(water) ||
-      !Number.isFinite(distance) ||
-      ![0, 1, 2, 3].includes(currentRoadStatus)
-    ) {
-      throw new Error("Latest reading contains invalid or incomplete data.");
-    }
-
-    const road = getStatus(currentRoadStatus);
-
-    if (
-      previousRoadStatus !== null &&
-      currentRoadStatus !== previousRoadStatus &&
-      currentRoadStatus !== 0
-    ) {
-      try {
-        await showRoadNotification(currentRoadStatus, water);
-      } catch (notificationError) {
-        console.error("Notification error:", notificationError);
-      }
-    }
-
-    previousRoadStatus = currentRoadStatus;
-
-    document.getElementById("waterDepth").textContent =
-      water.toFixed(1) + " cm";
-
-    document.getElementById("sensorDistance").textContent =
-      distance.toFixed(1) + " cm";
-
-    document.getElementById("entryId").textContent =
-      latest.entry_id;
-
-    const statusBox = document.getElementById("roadStatus");
-
-    statusBox.textContent = road.name;
-    statusBox.className = "status " + road.className;
-
-    const history = document.getElementById("history");
-    history.innerHTML = "";
-
-    feeds.slice().reverse().forEach(item => {
-      const row = document.createElement("tr");
-      const itemStatus = getStatus(item.field2);
-      const date = new Date(item.created_at);
-
-      const values = [
-        date.toLocaleString(),
-        item.field1 ?? "--",
-        item.field3 ?? "--",
-        itemStatus.name
-      ];
-
-      values.forEach(value => {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
-
-      history.appendChild(row);
-    });
-
-    drawWaterGraph(feeds);
-
-    const latestTime = new Date(latest.created_at);
-    const ageSeconds = (Date.now() - latestTime.getTime()) / 1000;
-
-    document.getElementById("lastUpdated").textContent =
-      latestTime.toLocaleString();
-
-    if (
-      !Number.isFinite(ageSeconds) ||
-      ageSeconds < -30 ||
-      ageSeconds > 120
-    ) {
-      statusBox.textContent = "STALE DATA - " + road.name;
-      statusBox.className = "status unknown";
+    if (selectedId === "all") {
+      document.getElementById("overviewSection").hidden = false;
+      document.getElementById("individualDashboard").hidden = true;
 
       message.textContent =
-        "Warning: The latest cloud reading is not recent. Check the ESP32 connection.";
-    } else {
-      message.textContent =
-        "Data retrieved successfully! Dashboard is up to date.";
+        "Monitoring overview updated successfully.";
+
+      return;
     }
+
+    document.getElementById("overviewSection").hidden = true;
+    document.getElementById("individualDashboard").hidden = false;
+
+    const selectedNode = nodes.find(
+      node => getNodeId(node) === selectedId
+    );
+
+    if (!selectedNode) {
+      message.textContent = "Selected monitoring node was not found.";
+      return;
+    }
+
+    document.getElementById("selectedNodeName").textContent =
+      getNodeId(selectedNode) + " - " + getNodeName(selectedNode);
+
+    document.getElementById("selectedNodeLocation").textContent =
+      getNodeLocation(selectedNode);
+
+    if (!isNodeAvailable(selectedNode)) {
+      showNotConnected(selectedNode);
+      return;
+    }
+
+    const latest = latestReadings[selectedId];
+
+    if (!latest) {
+      showUnavailable();
+      return;
+    }
+
+    const readings = await loadNodeHistory(selectedId);
+
+    displaySelectedNode(selectedNode, latest, readings);
 
   } catch (error) {
-    document.getElementById("roadStatus").textContent =
-      "DATA UNAVAILABLE";
+    console.error("Dashboard error:", error);
 
-    document.getElementById("roadStatus").className =
-      "status unknown";
+    message.textContent =
+      "Connection error: " + error.message;
 
-    message.textContent = "Error: " + error.message;
+    if (nodes.length === 0) {
+      document.getElementById("nodeGrid").textContent =
+        "Unable to load monitoring nodes. Please check the cloud service.";
+    }
 
   } finally {
     loading = false;
   }
 }
 
-setInterval(() => {
-  const key = document.getElementById("readKey").value.trim();
+// ----------------------------------
+// NODE SELECTOR
+// ----------------------------------
 
-  if (key !== "") {
-    loadData();
-  }
-}, 20000);
-</script>
+document.getElementById("nodeSelector")
+  .addEventListener("change", loadData);
 
-<script>
+// ----------------------------------
+// AUTOMATIC REFRESH
+// ----------------------------------
+
+setInterval(loadData, REFRESH_INTERVAL);
+
+// ----------------------------------
+// SERVICE WORKER
+// ----------------------------------
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
@@ -585,6 +1073,13 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Service worker error:", error));
   });
 }
+
+// ----------------------------------
+// START DASHBOARD
+// ----------------------------------
+
+loadData();
+
 </script>
 
 </body>
