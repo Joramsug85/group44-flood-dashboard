@@ -2,35 +2,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
 <script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
+window.OneSignalDeferred = window.OneSignalDeferred || [];
 
-  OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "f6ded7e5-fe29-4e83-9534-d578f019e240",
-
-      safari_web_id: "web.onesignal.auto.26339961-08fd-44e5-8197-7ce61bb1927b",
-
-      serviceWorkerPath: "/group44-flood-dashboard/service-worker.js",
-
-      serviceWorkerParam: {
-        scope: "/group44-flood-dashboard/"
-      },
-
-      notifyButton: {
-        enable: true
-      }
-    });
+OneSignalDeferred.push(async function(OneSignal) {
+  await OneSignal.init({
+    appId: "f6ded7e5-fe29-4e83-9534-d578f019e240",
+    safari_web_id: "web.onesignal.auto.26339961-08fd-44e5-8197-7ce61bb1927b",
+    serviceWorkerPath: "/group44-flood-dashboard/service-worker.js",
+    serviceWorkerParam: {
+      scope: "/group44-flood-dashboard/"
+    },
+    notifyButton: {
+      enable: true
+    }
   });
+});
 </script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#12345a">
+<meta name="theme-color" content="#12345a">
 <link rel="manifest" href="manifest.json">
+
 <title>Group 44 Flood Monitoring Dashboard</title>
 
 <style>
@@ -255,17 +251,16 @@ footer {
       id="readKey"
       placeholder="Enter ThingSpeak Read API Key"
     >
-
     <button onclick="loadData()">Retrieve Readings</button>
   </div>
 
-<button onclick="testNotification()">
-  Test Group 44 Notification
-</button>
+  <button onclick="testNotification()">
+    Test Group 44 Notification
+  </button>
 
-<p id="notificationMessage" class="small"></p>
+  <p id="notificationMessage" class="small"></p>
 
-<div class="message" id="message">
+  <div class="message" id="message">
     Waiting for connection...
   </div>
 </div>
@@ -281,7 +276,6 @@ footer {
 </div>
 
 <div class="grid">
-
   <div class="metric">
     <h3>Water Depth</h3>
     <div class="value" id="waterDepth">-- cm</div>
@@ -296,27 +290,21 @@ footer {
     <h3>ThingSpeak Entry</h3>
     <div class="value" id="entryId">--</div>
   </div>
-
 </div>
 
 <div class="card" style="margin-top:18px">
   <h3>Water-Level History Graph</h3>
-
   <canvas
     id="waterChart"
     width="800"
     height="280"
     style="width:100%;height:auto">
   </canvas>
-
-  <p class="small">
-    Recent water-depth readings in centimetres.
-  </p>
+  <p class="small">Recent water-depth readings in centimetres.</p>
 </div>
 
 <div class="card">
   <h3>Recent Monitoring Readings</h3>
-
   <div class="table-wrap">
     <table>
       <thead>
@@ -327,7 +315,6 @@ footer {
           <th>Road Status</th>
         </tr>
       </thead>
-
       <tbody id="history">
         <tr>
           <td colspan="4">No readings retrieved yet.</td>
@@ -341,7 +328,7 @@ footer {
   <h3>System Information</h3>
   <p>Cloud Platform: ThingSpeak</p>
   <p>Device: ESP32</p>
-  <p>Sensor: HC-SR04 Ultrasonic Sensor</p>
+  <p>Sensors: HC-SR04 Ultrasonic Sensor and Two Float Switches</p>
   <p>Channel ID: 3616324</p>
   <p>Last Updated: <strong id="lastUpdated">--</strong></p>
   <p>Automatic Refresh: Every 20 seconds</p>
@@ -356,34 +343,33 @@ footer {
 <script>
 const CHANNEL_ID = "3616324";
 
+let previousRoadStatus = null;
+let lastNotificationTime = 0;
+let loading = false;
+
 function getStatus(code) {
   const status = Number(code);
 
   if (status === 0) {
-    return {
-      name: "SAFE",
-      className: "safe"
-    };
+    return { name: "GREEN - ROAD SAFE", className: "safe" };
   }
 
   if (status === 1) {
-    return {
-      name: "CAUTION",
-      className: "caution"
-    };
+    return { name: "YELLOW - CAUTION", className: "caution" };
   }
 
   if (status === 2) {
+    return { name: "RED - DO NOT ENTER", className: "danger" };
+  }
+
+  if (status === 3) {
     return {
-      name: "DANGER",
-      className: "danger"
+      name: "ROAD UNCONFIRMED - SENSOR DISAGREEMENT",
+      className: "unknown"
     };
   }
 
-  return {
-    name: "UNKNOWN",
-    className: "unknown"
-  };
+  return { name: "UNKNOWN", className: "unknown" };
 }
 
 function drawWaterGraph(feeds) {
@@ -422,11 +408,7 @@ function drawWaterGraph(feeds) {
     ctx.lineTo(right, y);
     ctx.stroke();
 
-    ctx.fillText(
-      (maxValue * i / 4).toFixed(0),
-      8,
-      y + 4
-    );
+    ctx.fillText((maxValue * i / 4).toFixed(0), 8, y + 4);
   }
 
   ctx.beginPath();
@@ -438,11 +420,8 @@ function drawWaterGraph(feeds) {
 
     const y = bottom - (value / maxValue) * (bottom - top);
 
-    if (index === 0) {
-      ctx.moveTo(x, y);
-    } else {
-      ctx.lineTo(x, y);
-    }
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   });
 
   ctx.strokeStyle = "#1769aa";
@@ -466,6 +445,40 @@ function drawWaterGraph(feeds) {
   ctx.fillText("Water depth (cm)", left, 15);
 }
 
+async function showRoadNotification(status, water) {
+  if (status === 0) return;
+
+  const now = Date.now();
+
+  // Prevent repeated notifications during rapid refreshes.
+  if (now - lastNotificationTime < 15000) return;
+
+  const registration = await navigator.serviceWorker.ready;
+
+  let title;
+  let body;
+
+  if (status === 1) {
+    title = "GROUP 44 - CAUTION ALERT";
+    body = `Road caution. Water depth: ${water} cm.`;
+  } else if (status === 2) {
+    title = "GROUP 44 - DANGER ALERT";
+    body = `DANGER! Flooded road detected. Water depth: ${water} cm. DO NOT ENTER.`;
+  } else if (status === 3) {
+    title = "GROUP 44 - SENSOR DISAGREEMENT";
+    body = `ROAD STATUS UNCONFIRMED. Water depth: ${water} cm. Investigation required.`;
+  } else {
+    return;
+  }
+
+  await registration.showNotification(title, {
+    body: body,
+    icon: "./icons/icon-192.png",
+    tag: "group44-road-status"
+  });
+
+  lastNotificationTime = now;
+}
 
 async function testNotification() {
   const message = document.getElementById("notificationMessage");
@@ -499,8 +512,10 @@ async function testNotification() {
     message.textContent = "Notification error: " + error.message;
   }
 }
-let previousRoadStatus = null;
+
 async function loadData() {
+  if (loading) return;
+
   const key = document.getElementById("readKey").value.trim();
   const message = document.getElementById("message");
 
@@ -509,6 +524,7 @@ async function loadData() {
     return;
   }
 
+  loading = true;
   message.textContent = "Retrieving readings...";
 
   try {
@@ -531,37 +547,35 @@ async function loadData() {
     const latest = feeds[feeds.length - 1];
 
     const water = Number(latest.field1);
-    const road = getStatus(latest.field2);
     const distance = Number(latest.field3);
     const currentRoadStatus = Number(latest.field2);
-if (
-  previousRoadStatus !== null &&
-  currentRoadStatus !== previousRoadStatus &&
-  currentRoadStatus !== 0
-) {
-  const registration = await navigator.serviceWorker.ready;
 
-  await registration.showNotification(
-    currentRoadStatus === 1
-      ? "GROUP 44 - CAUTION ALERT"
-      : "GROUP 44 - DANGER ALERT",
-    {
-      body: currentRoadStatus === 1
-        ? `Road caution! Water depth: ${water} cm.`
-        : `DANGER! Flooded road detected. Water depth: ${water} cm.`,
-      icon: "./icons/icon-192.png"
-    }
-  );
-}
-
-previousRoadStatus = currentRoadStatus;
     if (
+      latest.field1 === null || latest.field1 === "" ||
+      latest.field2 === null || latest.field2 === "" ||
+      latest.field3 === null || latest.field3 === "" ||
       !Number.isFinite(water) ||
       !Number.isFinite(distance) ||
-      ![0, 1, 2].includes(Number(latest.field2))
+      ![0, 1, 2, 3].includes(currentRoadStatus)
     ) {
       throw new Error("Latest reading contains invalid or incomplete data.");
     }
+
+    const road = getStatus(currentRoadStatus);
+
+    if (
+      previousRoadStatus !== null &&
+      currentRoadStatus !== previousRoadStatus &&
+      currentRoadStatus !== 0
+    ) {
+      try {
+        await showRoadNotification(currentRoadStatus, water);
+      } catch (notificationError) {
+        console.error("Notification error:", notificationError);
+      }
+    }
+
+    previousRoadStatus = currentRoadStatus;
 
     document.getElementById("waterDepth").textContent =
       water.toFixed(1) + " cm";
@@ -582,7 +596,6 @@ previousRoadStatus = currentRoadStatus;
 
     feeds.slice().reverse().forEach(item => {
       const row = document.createElement("tr");
-
       const itemStatus = getStatus(item.field2);
       const date = new Date(item.created_at);
 
@@ -610,11 +623,16 @@ previousRoadStatus = currentRoadStatus;
     document.getElementById("lastUpdated").textContent =
       latestTime.toLocaleString();
 
-    if (!Number.isFinite(ageSeconds) || ageSeconds > 120) {
+    if (
+      !Number.isFinite(ageSeconds) ||
+      ageSeconds < -30 ||
+      ageSeconds > 120
+    ) {
       statusBox.textContent = "STALE DATA - " + road.name;
       statusBox.className = "status unknown";
+
       message.textContent =
-        "Warning: The latest cloud reading is over 2 minutes old. Check the ESP32 connection.";
+        "Warning: The latest cloud reading is not recent. Check the ESP32 connection.";
     } else {
       message.textContent =
         "Data retrieved successfully! Dashboard is up to date.";
@@ -628,6 +646,9 @@ previousRoadStatus = currentRoadStatus;
       "status unknown";
 
     message.textContent = "Error: " + error.message;
+
+  } finally {
+    loading = false;
   }
 }
 
