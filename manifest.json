@@ -1,7 +1,7 @@
 
 {
-  "name": "Group 44 Flood Monitoring System",
-  "short_name": "Group 44",
+  "name": "Flood Monitoring",
+  "short_name": "Flood Monitoring",
   "description": "IoT-Based Flood Detection and Traffic Alert System",
   "start_url": "./",
   "scope": "./",
