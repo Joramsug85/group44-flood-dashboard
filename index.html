@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,8 +26,14 @@ OneSignalDeferred.push(async function(OneSignal) {
 <meta name="theme-color" content="#12345a">
 <link rel="manifest" href="manifest.json">
 
-<title>Flood Monitoring</title>
+<!-- Leaflet map library -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+<title>Flood Monitoring</title>
 
 <style>
 * {
@@ -64,7 +69,7 @@ header {
   color: white;
   padding: 24px;
   border-radius: 15px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   box-shadow: 0 8px 22px rgba(16, 45, 80, 0.20);
 }
 
@@ -361,7 +366,86 @@ footer {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
+}
+
+/* MAIN NAVIGATION */
+.main-navigation {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.nav-button {
+  flex: 1;
+  min-width: 130px;
+  background: #cbd9e8;
+  color: #173b60;
+  border: 1px solid #b5c9dd;
+  font-weight: bold;
+}
+
+.nav-button.active {
+  background: linear-gradient(135deg, #1769aa, #078bb5);
+  color: white;
+}
+
+/* LIVE MAP */
+#monitoringMap {
+  width: 100%;
+  height: 460px;
+  border-radius: 11px;
+  border: 1px solid #bdcddd;
+  z-index: 1;
+  background: #e3edf7;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 15px 0;
+  font-size: 13px;
+  color: #354f69;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.map-information {
+  background: #e3edf7;
+  padding: 13px;
+  border-radius: 9px;
+  margin-top: 14px;
+  color: #315675;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.map-node-list {
+  margin-top: 12px;
+  line-height: 1.8;
+}
+
+.map-node-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #d6e1ec;
+  font-size: 13px;
+}
+
+.map-node-row:last-child {
+  border-bottom: none;
 }
 
 @media (max-width: 750px) {
@@ -398,6 +482,15 @@ footer {
   .card {
     padding: 14px;
   }
+
+  #monitoringMap {
+    height: 380px;
+  }
+
+  .nav-button {
+    min-width: 110px;
+    padding: 12px 10px;
+  }
 }
 </style>
 </head>
@@ -405,7 +498,6 @@ footer {
 <body>
 
 <div class="container">
-
 
 <header class="main-header">
   <div class="header-brand">
@@ -423,143 +515,240 @@ footer {
   </div>
 </header>
 
-<!-- NODE OVERVIEW -->
-<div class="card">
-  <h2>Monitoring Locations</h2>
+<!-- MAIN NAVIGATION -->
+<nav class="main-navigation">
+  <button
+    class="nav-button active"
+    id="overviewTab"
+    onclick="showPage('overview')"
+  >
+    Overview
+  </button>
 
-  <p class="small">
-    View the monitoring network and select a location to inspect its readings.
-  </p>
+  <button
+    class="nav-button"
+    id="mapTab"
+    onclick="showPage('map')"
+  >
+    Live Map
+  </button>
+</nav>
 
-  <div id="nodeList" class="node-list">
-    <p>Loading monitoring locations...</p>
-  </div>
+<!-- OVERVIEW PAGE -->
+<div id="overviewPage">
 
-  <div class="message" id="networkMessage">
-    Connecting to monitoring network...
-  </div>
-</div>
-
-<!-- NODE SELECTION -->
-<div class="card">
-  <h2>View Monitoring Data</h2>
-
-  <div class="selection-area">
-    <select
-      id="nodeSelector"
-      class="node-selector"
-      onchange="selectNode(this.value)"
-    >
-      <option value="all">All Roads - Overview</option>
-    </select>
-
-    <button onclick="refreshDashboard()">
-      Refresh
-    </button>
-  </div>
-
-  <div class="message" id="message">
-    Waiting for monitoring data...
-  </div>
-</div>
-
-<!-- ALL ROADS VIEW -->
-<div id="allRoadsView" class="card">
-  <h2>Network Overview</h2>
-
-  <p>
-    This dashboard presents the monitoring status of all registered locations.
-  </p>
-
-  <p class="small">
-    Select an individual location above or use its monitoring card to view detailed readings.
-  </p>
-</div>
-
-<!-- INDIVIDUAL NODE VIEW -->
-<div id="individualView" class="hidden">
-
+  <!-- NODE OVERVIEW -->
   <div class="card">
-    <h2 id="selectedLocation">Monitoring Location</h2>
-    <p class="small" id="selectedNodeDescription"></p>
-  </div>
-
-  <div class="card">
-    <h2>Current Road Condition</h2>
-
-    <div id="roadStatus" class="status unknown">
-      WAITING FOR DATA
-    </div>
-
-    <p class="small" style="text-align:center">
-      Prototype monitoring status only. This is not a certified road-safety decision.
-    </p>
-  </div>
-
-  <div class="grid">
-    <div class="metric">
-      <h3>Water Depth</h3>
-      <div class="value" id="waterDepth">-- cm</div>
-    </div>
-
-    <div class="metric">
-      <h3>Sensor Distance</h3>
-      <div class="value" id="sensorDistance">-- cm</div>
-    </div>
-
-    <div class="metric">
-      <h3>ThingSpeak Entry</h3>
-      <div class="value" id="entryId">--</div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-top:18px">
-    <h3>Water-Level History Graph</h3>
-
-    <canvas
-      id="waterChart"
-      width="800"
-      height="280"
-      style="width:100%;height:auto">
-    </canvas>
+    <h2>Monitoring Locations</h2>
 
     <p class="small">
-      Recent water-depth readings in centimetres.
+      View the monitoring network and select a location to inspect its readings.
+    </p>
+
+    <div id="nodeList" class="node-list">
+      <p>Loading monitoring locations...</p>
+    </div>
+
+    <div class="message" id="networkMessage">
+      Connecting to monitoring network...
+    </div>
+  </div>
+
+  <!-- NODE SELECTION -->
+  <div class="card">
+    <h2>View Monitoring Data</h2>
+
+    <div class="selection-area">
+      <select
+        id="nodeSelector"
+        class="node-selector"
+        onchange="selectNode(this.value)"
+      >
+        <option value="all">All Roads - Overview</option>
+      </select>
+
+      <button onclick="refreshDashboard()">
+        Refresh
+      </button>
+    </div>
+
+    <div class="message" id="message">
+      Waiting for monitoring data...
+    </div>
+  </div>
+
+  <!-- ALL ROADS VIEW -->
+  <div id="allRoadsView" class="card">
+    <h2>Network Overview</h2>
+
+    <p>
+      This dashboard presents the monitoring status of all registered locations.
+    </p>
+
+    <p class="small">
+      Select an individual location above or use its monitoring card to view detailed readings.
     </p>
   </div>
 
+  <!-- INDIVIDUAL NODE VIEW -->
+  <div id="individualView" class="hidden">
+
+    <div class="card">
+      <h2 id="selectedLocation">Monitoring Location</h2>
+      <p class="small" id="selectedNodeDescription"></p>
+    </div>
+
+    <div class="card">
+      <h2>Current Road Condition</h2>
+
+      <div id="roadStatus" class="status unknown">
+        WAITING FOR DATA
+      </div>
+
+      <p class="small" style="text-align:center">
+        Prototype monitoring status only. This is not a certified road-safety decision.
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="metric">
+        <h3>Water Depth</h3>
+        <div class="value" id="waterDepth">-- cm</div>
+      </div>
+
+      <div class="metric">
+        <h3>Sensor Distance</h3>
+        <div class="value" id="sensorDistance">-- cm</div>
+      </div>
+
+      <div class="metric">
+        <h3>ThingSpeak Entry</h3>
+        <div class="value" id="entryId">--</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>Water-Level History Graph</h3>
+
+      <canvas
+        id="waterChart"
+        width="800"
+        height="280"
+        style="width:100%;height:auto">
+      </canvas>
+
+      <p class="small">
+        Recent water-depth readings in centimetres.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Recent Monitoring Readings</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date and Time</th>
+              <th>Water Depth (cm)</th>
+              <th>Sensor Distance (cm)</th>
+              <th>Road Status</th>
+            </tr>
+          </thead>
+
+          <tbody id="history">
+            <tr>
+              <td colspan="4">No readings retrieved yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>System Information</h3>
+
+      <p>Cloud Platform: ThingSpeak</p>
+      <p>Device: ESP32</p>
+      <p>Sensors: HC-SR04 Ultrasonic Sensor and Two Float Switches</p>
+      <p>Monitoring Node: <strong id="systemNodeId">--</strong></p>
+      <p>Last Updated: <strong id="lastUpdated">--</strong></p>
+      <p>Automatic Refresh: Every 20 seconds</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- LIVE MAP PAGE -->
+<div id="mapPage" class="hidden">
+
   <div class="card">
-    <h3>Recent Monitoring Readings</h3>
+    <h2>Live Monitoring Map</h2>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date and Time</th>
-            <th>Water Depth (cm)</th>
-            <th>Sensor Distance (cm)</th>
-            <th>Road Status</th>
-          </tr>
-        </thead>
+    <p class="small">
+      View the geographical positions and current monitoring
+      conditions of registered flood-monitoring nodes.
+    </p>
 
-        <tbody id="history">
-          <tr>
-            <td colspan="4">No readings retrieved yet.</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="map-legend">
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#16834b"></span>
+        SAFE
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#e5a323"></span>
+        CAUTION
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#c52c36"></span>
+        DANGER
+      </div>
+
+      <div class="legend-item">
+        <span class="legend-dot" style="background:#647b91"></span>
+        UNCONFIRMED / DISCONNECTED
+      </div>
+    </div>
+
+    <div id="monitoringMap"></div>
+
+    <div class="map-information" id="mapInformation">
+      The map will display node locations after GPS coordinates are configured.
+    </div>
+
+    <div class="map-node-list">
+      <strong>Monitoring locations:</strong>
+      <div id="mapNodeList">
+        Waiting for registered nodes...
+      </div>
     </div>
   </div>
 
   <div class="card">
-    <h3>System Information</h3>
+    <h3>About the Map</h3>
 
-    <p>Cloud Platform: ThingSpeak</p>
-    <p>Device: ESP32</p>
-    <p>Sensors: HC-SR04 Ultrasonic Sensor and Two Float Switches</p>
-    <p>Monitoring Node: <strong id="systemNodeId">--</strong></p>
-    <p>Last Updated: <strong id="lastUpdated">--</strong></p>
-    <p>Automatic Refresh: Every 20 seconds</p>
+    <p>
+      Monitoring markers will appear when GPS coordinates have
+      been entered for the respective nodes.
+    </p>
+
+    <p>
+      Green indicates SAFE, amber indicates CAUTION, red indicates
+      DANGER, and grey indicates an unconfirmed or disconnected node.
+    </p>
+
+    <p class="small">
+      A marker represents a monitoring point, not necessarily
+      the full length of an affected road. Road closures and
+      alternative routes will require additional road-section data.
+    </p>
+
+    <p class="small">
+      Map data © OpenStreetMap contributors. An internet connection
+      is required to load the map.
+    </p>
   </div>
 
 </div>
@@ -584,6 +773,272 @@ let previousRoadStatuses = {};
 let lastNotificationTimes = {};
 let loading = false;
 let firstLoad = true;
+
+let activePage = "overview";
+let monitoringMap = null;
+let mapMarkers = [];
+
+
+// --------------------------------------
+// PAGE NAVIGATION
+// --------------------------------------
+
+function showPage(page) {
+  activePage = page;
+
+  const overview = document.getElementById("overviewPage");
+  const mapPage = document.getElementById("mapPage");
+
+  const overviewTab = document.getElementById("overviewTab");
+  const mapTab = document.getElementById("mapTab");
+
+  if (page === "map") {
+    overview.classList.add("hidden");
+    mapPage.classList.remove("hidden");
+
+    overviewTab.classList.remove("active");
+    mapTab.classList.add("active");
+
+    initializeMonitoringMap();
+
+    setTimeout(function() {
+      if (monitoringMap) {
+        monitoringMap.invalidateSize();
+        updateMonitoringMap();
+      }
+    }, 150);
+
+  } else {
+    mapPage.classList.add("hidden");
+    overview.classList.remove("hidden");
+
+    mapTab.classList.remove("active");
+    overviewTab.classList.add("active");
+  }
+}
+
+
+// --------------------------------------
+// LIVE MAP
+// --------------------------------------
+
+function initializeMonitoringMap() {
+  if (monitoringMap) return;
+
+  if (typeof L === "undefined") {
+    document.getElementById("mapInformation").textContent =
+      "The map library could not load. Check your internet connection.";
+
+    return;
+  }
+
+  // General Kampala map view only.
+  // This is NOT the location of any monitoring node.
+
+  monitoringMap = L.map("monitoringMap").setView(
+    [-0.3476, 32.5825],
+    12
+  );
+
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    }
+  ).addTo(monitoringMap);
+
+  updateMonitoringMap();
+}
+
+
+function getMapCoordinates(node) {
+  const latitude = Number(
+    node.latitude ?? node.lat
+  );
+
+  const longitude = Number(
+    node.longitude ?? node.lng ?? node.lon
+  );
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return null;
+  }
+
+  if (
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+
+  // Do not accept an empty coordinate pair.
+  if (latitude === 0 && longitude === 0) {
+    return null;
+  }
+
+  return [latitude, longitude];
+}
+
+
+function getMapNodeStatus(node) {
+  const cached = nodeDataCache[node.nodeId];
+
+  if (node.status !== "configured") {
+    return {
+      label: "NOT CONNECTED",
+      color: "#647b91"
+    };
+  }
+
+  if (!cached || cached.error || !cached.latest) {
+    return {
+      label: "DATA UNAVAILABLE",
+      color: "#647b91"
+    };
+  }
+
+  if (cached.stale) {
+    return {
+      label: "STALE DATA",
+      color: "#647b91"
+    };
+  }
+
+  const status = cached.latest.roadStatus;
+
+  if (status === 0) {
+    return {
+      label: "SAFE",
+      color: "#16834b"
+    };
+  }
+
+  if (status === 1) {
+    return {
+      label: "CAUTION",
+      color: "#e5a323"
+    };
+  }
+
+  if (status === 2) {
+    return {
+      label: "DANGER",
+      color: "#c52c36"
+    };
+  }
+
+  return {
+    label: "ROAD UNCONFIRMED",
+    color: "#647b91"
+  };
+}
+
+
+function updateMonitoringMap() {
+  if (!monitoringMap) return;
+
+  mapMarkers.forEach(marker => {
+    monitoringMap.removeLayer(marker);
+  });
+
+  mapMarkers = [];
+
+  const locatedNodes = [];
+  const unlocatedNodes = [];
+
+  nodes.forEach(node => {
+    const coordinates = getMapCoordinates(node);
+
+    if (!coordinates) {
+      unlocatedNodes.push(node);
+      return;
+    }
+
+    const condition = getMapNodeStatus(node);
+    const cached = nodeDataCache[node.nodeId];
+
+    let popupContent =
+      "<strong>" + escapeHTML(node.name) + "</strong>" +
+      "<br>Node: " + escapeHTML(node.nodeId) +
+      "<br>Condition: " + escapeHTML(condition.label);
+
+    if (cached && cached.latest && !cached.stale) {
+      popupContent +=
+        "<br>Water depth: " +
+        cached.latest.waterDepth.toFixed(1) +
+        " cm";
+    }
+
+    const marker = L.circleMarker(coordinates, {
+      radius: 10,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: condition.color,
+      fillOpacity: 0.95
+    }).addTo(monitoringMap);
+
+    marker.bindPopup(popupContent);
+
+    mapMarkers.push(marker);
+    locatedNodes.push(node);
+  });
+
+  const information = document.getElementById("mapInformation");
+
+  if (locatedNodes.length === 0) {
+    information.textContent =
+      "No monitoring nodes have GPS coordinates yet. " +
+      "The map is ready. Coordinates will be added when the " +
+      "nodes are physically installed at their locations.";
+  } else {
+    information.textContent =
+      locatedNodes.length +
+      " monitoring node(s) displayed on the map. " +
+      unlocatedNodes.length +
+      " node(s) still need GPS coordinates.";
+  }
+
+  const list = document.getElementById("mapNodeList");
+  list.innerHTML = "";
+
+  if (nodes.length === 0) {
+    list.textContent = "No monitoring locations have been registered.";
+  }
+
+  nodes.forEach(node => {
+    const coordinates = getMapCoordinates(node);
+    const condition = getMapNodeStatus(node);
+
+    const item = document.createElement("div");
+    item.className = "map-node-row";
+
+    item.textContent =
+      node.name +
+      " — " +
+      condition.label +
+      (coordinates ? "" : " — LOCATION NOT CONFIGURED");
+
+    list.appendChild(item);
+  });
+
+  if (locatedNodes.length > 0) {
+    const bounds = L.latLngBounds(
+      locatedNodes.map(node => getMapCoordinates(node))
+    );
+
+    monitoringMap.fitBounds(bounds, {
+      padding: [35, 35],
+      maxZoom: 15
+    });
+  }
+}
 
 
 // --------------------------------------
@@ -695,6 +1150,10 @@ async function loadNodes() {
     "Monitoring network connected. " +
     nodes.length +
     " locations registered.";
+
+  if (activePage === "map" && monitoringMap) {
+    updateMonitoringMap();
+  }
 }
 
 
@@ -1390,17 +1849,17 @@ async function refreshDashboard() {
   loading = true;
 
   try {
-    if (firstLoad || nodes.length === 0) {
-      await loadNodes();
-    } else {
-      await loadNodes();
-    }
+    await loadNodes();
 
     await Promise.all(
       nodes.map(node => fetchNodeLatest(node))
     );
 
     renderNodeCards();
+
+    if (activePage === "map" && monitoringMap) {
+      updateMonitoringMap();
+    }
 
     if (selectedNodeId === "all") {
       document.getElementById("networkMessage").textContent =
@@ -1484,7 +1943,6 @@ window.addEventListener("load", function() {
 });
 
 </script>
-
 
 <!-- SERVICE WORKER -->
 <script>
