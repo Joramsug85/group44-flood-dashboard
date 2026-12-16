@@ -492,6 +492,45 @@ footer {
     padding: 12px 10px;
   }
 }
+
+/* ADMINISTRATOR LOGIN LINK */
+.admin-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid rgba(255,255,255,0.45);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.13);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.admin-login-link:hover {
+  background: #ffffff;
+  color: #174b78;
+}
+
+.admin-login-link svg {
+  width: 19px;
+  height: 19px;
+}
+
+.header-brand {
+  justify-content: space-between;
+}
+
+@media (max-width: 600px) {
+  .admin-login-link {
+    margin-top: 8px;
+  }
+}
+  
 </style>
 </head>
 
@@ -499,8 +538,10 @@ footer {
 
 <div class="container">
 
+
 <header class="main-header">
   <div class="header-brand">
+
     <img
       src="./icons/icon-512.png"
       alt="Flood Monitoring Logo"
@@ -512,6 +553,29 @@ footer {
       <p>IoT-Based Flood Detection and Traffic Alert System</p>
       <p>Multi-Location Flood Monitoring Dashboard</p>
     </div>
+
+    <a
+      href="https://group44-admin.joramsug85.workers.dev"
+      class="admin-login-link"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Administrator Login"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+        <path d="M10 17l5-5-5-5"/>
+        <path d="M15 12H3"/>
+      </svg>
+      Admin Login
+    </a>
+
   </div>
 </header>
 
